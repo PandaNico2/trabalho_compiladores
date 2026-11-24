@@ -1,0 +1,5 @@
+/build/
+/compilador_sueco_go
+/GalsGenerated
+*.asm
+.DS_Store

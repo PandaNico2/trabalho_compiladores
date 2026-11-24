@@ -1,0 +1,291 @@
+%%%VERSION 2%%%
+#Options
+GenerateScanner = true
+GenerateParser = true
+Language = C++
+ScannerName = Lexico
+ParserName = Sintatico
+SemanticName = Semantico
+Package = GalsGenerated
+ScannerCaseSensitive = true
+ScannerTable = Full
+Input = String
+Parser = SLR
+#RegularDefinitions
+
+#Tokens
+//ENTRADA E SAIDA
+KW_READ_STDIN: "std_läsa"
+KW_WRITE_STDOUT: "std_skriva"
+
+//Palavras Reservadas (0.5 ponto)
+
+//tipos de dados
+KW_INT: "heltal"
+KW_FLOAT: "flyttal"
+KW_CHAR: "tecken"
+KW_STRING: "text"
+KW_BOOL: "intelagom"
+//KW_VOID: "void"
+
+//literais booleanos
+KW_TRUE: "ja"
+KW_FALSE: "nej"
+
+//estrutura e declaracoes
+KW_TYPE: "typ"
+KW_VAR: "variabel"
+KW_CONST: "konstant"
+KW_STRUCT: "struktur"
+KW_INTERFACE: "gränssnitt"
+
+//condicionais e selecao
+KW_IF: "om"
+KW_ELSE: "annars"
+KW_SWITCH: "växla"
+KW_CASE: "fall"
+KW_DEFAULT: "standard"
+KW_FALLTHROUGH: "falla"
+
+//laco de Repeticao e desvios
+KW_FOR: "för"
+KW_WHILE: "medan"
+KW_DO: "gör"
+KW_BREAK: "fika"
+KW_CONTINUE: "fortsätt"
+KW_GOTO: "gåtill"
+
+//sub-rotinas e pacotes
+KW_FUNCTION: "funktion"
+KW_RETURN: "ge"
+KW_PACKAGE: "paket"
+KW_IMPORT: "importera"
+
+//concorrencia e operacoes
+KW_GO: "gå"
+KW_CHAN: "kanal"
+KW_SELECT: "välj"
+KW_DEFER: "dröj"
+KW_RANGE: "intervall"
+KW_MAP: "karta"
+
+//Operadores Aritméticos (1 ponto)
+ARTM_OP_PLUS: "plus"
+ARTM_OP_MINUS: "minus"
+ARTM_OP_MUL: "gånger"
+ARTM_OP_DIV: "delat"
+ARTM_OP_MOD: "rest"
+
+//Operadores Relacionais (1 ponto)
+REL_OP_GT_EQ: "störrelika"
+REL_OP_LT_EQ: "mindrelika"
+REL_OP_EQ: "lika"
+REL_OP_NOT_EQ: "olika"
+REL_OP_GT: "större"
+REL_OP_LT: "mindre"
+
+//Operadores Lógicos (1 ponto)
+LOG_OP_AND: "och"
+LOG_OP_OR: "eller"
+LOG_OP_NOT: "inte"
+
+//Operadores Bit a Bit (1 ponto)
+BIT_OP_SH_LFT: "vänster"
+BIT_OP_SH_RHT: "höger"
+BIT_OP_AND: "bitoch"
+BIT_OP_OR: "biteller"
+BIT_OP_NOT: "bitinte"
+BIT_OP_XOR: "bitxor"
+
+//Operador de atribuição
+ATTR_OP_EQ: "="
+
+//Operador de incremento/decremento
+ATTR_INCR: "++"
+ATTR_DECR: "--"
+
+//Delimitadores e Pontuadores (0.5 ponto)
+DEL_DOT: "."
+DEL_SEMICOLON: ";"
+DEL_COMMA: ","
+DEL_COLON: ":"
+DEL_PAREN_LFT: "("
+DEL_PAREN_RHT: ")"
+
+//declaração/acesso de vetor: vetor[10], vetor[i]
+DEL_SQ_BRACKET_LFT: "["
+DEL_SQ_BRACKET_RHT: "]"
+
+//inicialização de vetor: {1,2,3}
+DEL_CR_BRACKET_LFT: "{"
+DEL_CR_BRACKET_RHT: "}"
+
+//Comentários de uma linha (1 ponto)
+: [/][/].*
+
+//Comentário de múltiplas linhas (2 pontos)
+: [/]\*([^\*]|\*+[^\*/])*\*+[/]
+
+//Literais (1 ponto)
+LIT_INT_HEX: 0x[0-9A-Fa-f]+
+LIT_INT_BIN: 0b[01]+
+LIT_FLOAT: [0-9]+\.[0-9]+
+LIT_INT_DEC: [0-9]+
+LIT_CHAR: '.'
+LIT_STRING: \"(\\.|[^\"\\])*\"
+
+//Identificadores (1 ponto)
+ID: [A-Za-z_åäöÅÄÖ][A-Za-z0-9_åäöÅÄÖ]*
+
+//Espaços em branco (ignorado)
+: [\s\n\r\t]+
+#NonTerminals
+<stmt_list>
+<stmt>
+<scope>
+<typed_id>
+<typed_id_list>
+<fn_decl>
+<fn_call>
+<return_stmt>
+<call_read_std>
+<call_write_std>
+<fn_call_stmt>
+<for>
+<do_while>
+<while>
+<conditional>
+<conditional_with_else>
+<type>
+<int>
+<type_with_array>
+<id_list>
+<var_decl>
+<var_decl_end>
+<attr_id_list>
+<var_attr>
+<var_attr_stmt>
+<incr_prefix>
+<decr_prefix>
+<incr_postfix>
+<decr_postfix>
+<any_incr_decr>
+<any_incr_decr_stmt>
+<id_id_array_idx>
+<exp_list>
+<exp>
+<exp1>
+<exp2>
+<exp3>
+<exp4>
+<exp5>
+<exp6>
+<exp7>
+<exp8>
+<exp9>
+<exp10>
+<op_rel>
+<op_neg>
+<op_bitwise>
+<op_arit_baixa>
+<op_arit_alta>
+<fn_body>
+<attr_target>
+#Grammar
+//Statement
+<stmt_list> ::= <stmt_list> <stmt> | <stmt>;
+<stmt> ::=  <var_decl> | <conditional> | <conditional_with_else> | <do_while> | <while> | <for> | <var_attr_stmt> | <fn_call_stmt> | <any_incr_decr_stmt> | <fn_decl> | <scope> | <return_stmt>;
+
+//BLOCO: #14 abre escopo, #11 fecha escopo
+<scope> ::= DEL_CR_BRACKET_LFT #14 <stmt_list> DEL_CR_BRACKET_RHT #11 | DEL_CR_BRACKET_LFT #14 DEL_CR_BRACKET_RHT #11;
+
+//FUNCTION DECLARATION
+//#4 declara a funcao e abre o escopo dela; #5/#6 declaram os parametros; #7/#8 tipo de retorno
+<typed_id> ::= ID #5 <type_with_array> #6;
+<typed_id_list> ::= <typed_id_list> DEL_COMMA <typed_id> | <typed_id>;
+//corpo da funcao usa o mesmo escopo dos parametros; #11 fecha o escopo da funcao
+<fn_body> ::= DEL_CR_BRACKET_LFT <stmt_list> DEL_CR_BRACKET_RHT #11 | DEL_CR_BRACKET_LFT DEL_CR_BRACKET_RHT #11;
+<fn_decl> ::= KW_FUNCTION ID #4 DEL_PAREN_LFT <typed_id_list> DEL_PAREN_RHT <type_with_array> #7 <fn_body>
+           | KW_FUNCTION ID #4 DEL_PAREN_LFT DEL_PAREN_RHT <type_with_array> #7 <fn_body>
+           | KW_FUNCTION ID #4 DEL_PAREN_LFT <typed_id_list> DEL_PAREN_RHT #8 <fn_body>
+           | KW_FUNCTION ID #4 DEL_PAREN_LFT DEL_PAREN_RHT #8 <fn_body>;
+
+//FUNCTION CALL: #22 busca a funcao, #27 confere os argumentos e monta o CALL; #44 chamada como comando
+<fn_call> ::= ID #22 DEL_PAREN_LFT DEL_PAREN_RHT #27 | ID #22 DEL_PAREN_LFT <exp_list> DEL_PAREN_RHT #27;
+
+//RETURN: #12 confere o tipo retornado, #13 retorno vazio
+<return_stmt> ::= KW_RETURN <exp> #12 DEL_SEMICOLON | KW_RETURN #13 DEL_SEMICOLON;
+
+//READ STDIN
+<call_read_std> ::= KW_READ_STDIN DEL_PAREN_LFT DEL_PAREN_RHT #28;
+
+//WRITE STDOUT
+<call_write_std> ::= KW_WRITE_STDOUT DEL_PAREN_LFT <exp> #29 DEL_PAREN_RHT;
+
+<fn_call_stmt> ::= <fn_call> #44 DEL_SEMICOLON | <call_read_std> DEL_SEMICOLON | <call_write_std> DEL_SEMICOLON;
+
+//FOR: #15 abre o escopo do cabecalho, #16 condicao deve ser intelagom
+//#54 rotulo do inicio, #55 desvio de saida, #56/#57 guardam o incremento, #58 incremento + volta + rotulo do fim
+<for> ::= KW_FOR #15 <var_decl> #54 <exp> #16 #55 DEL_SEMICOLON #56 <any_incr_decr> #57 <scope> #58 #11;
+
+//DO WHILE: #52 rotulo do inicio, #53 volta se a condicao for verdadeira
+<do_while> ::= KW_DO #52 <scope> KW_WHILE <exp> #16 #53 DEL_SEMICOLON;
+
+//WHILE: #49 rotulo do inicio, #50 desvio de saida, #51 volta + rotulo do fim
+<while> ::= KW_WHILE #49 <exp> #16 #50 <scope> #51;
+
+//IF/ELSE: #45 desvio se falso, #46 rotulo do fim, #47 pula o senao + rotulo do senao, #48 rotulo do fim do senao
+<conditional> ::= KW_IF <exp> #16 #45 <scope> #46;
+<conditional_with_else> ::= KW_IF <exp> #16 #45 <scope> KW_ELSE #47 <scope> #48;
+
+//VAR DECLARATION: #1 guarda ids, #3 tamanho do vetor, #2 insere na tabela
+//#9 inicio da lista de valores, #10 confere e inicializa
+<type> ::= KW_INT | KW_FLOAT | KW_CHAR | KW_STRING | KW_BOOL;
+<int> ::= LIT_INT_DEC | LIT_INT_HEX | LIT_INT_BIN;
+<type_with_array> ::= <type> | DEL_SQ_BRACKET_LFT <int> #3 DEL_SQ_BRACKET_RHT <type>;
+<id_list> ::= <id_list> DEL_COMMA ID #1 | ID #1;
+<var_decl> ::= KW_VAR <id_list> <type_with_array> #2 <var_decl_end>;
+<var_decl_end> ::= DEL_SEMICOLON | ATTR_OP_EQ #9 <exp_list> #10 DEL_SEMICOLON;
+
+//VAR ATTRIBUTION: #17 alvo da atribuicao, #18 indice do alvo, #19 confere tipos e inicializa
+<attr_target> ::= ID #17 | ID #17 DEL_SQ_BRACKET_LFT <exp> #18 DEL_SQ_BRACKET_RHT;
+<attr_id_list> ::= <attr_id_list> DEL_COMMA <attr_target> | <attr_target>;
+<var_attr> ::= <attr_id_list> ATTR_OP_EQ #9 <exp_list> #19;
+<var_attr_stmt> ::= <var_attr> DEL_SEMICOLON;
+
+//INCREMENTO/DECREMENTO: #23 (pos-fixado) e #24 (pre-fixado); #42 gera ++, #43 gera --
+<incr_prefix> ::= ATTR_INCR ID #24 #42;
+<decr_prefix> ::= ATTR_DECR ID #24 #43;
+<incr_postfix> ::= ID #23 ATTR_INCR #42;
+<decr_postfix> ::= ID #23 ATTR_DECR #43;
+<any_incr_decr> ::= <incr_prefix> | <decr_prefix> | <incr_postfix> | <decr_postfix>;
+<any_incr_decr_stmt> ::= <any_incr_decr> DEL_SEMICOLON;
+
+//EXP: #20 uso de id, #21 indice de vetor, #30 literal, #31 operador
+//#32..#40 operacao binaria (uma acao por nivel de precedencia), #41 operacao unaria
+//#25 resultado de chamada, #26 resultado de incremento
+<id_id_array_idx> ::= ID #20 | ID #20 DEL_SQ_BRACKET_LFT <exp> #21 DEL_SQ_BRACKET_RHT;
+<exp_list> ::= <exp_list> DEL_COMMA <exp> | <exp>;
+<exp>  ::= <exp> LOG_OP_OR #31 <exp1> #32 | <exp1>;
+<exp1> ::= <exp1> LOG_OP_AND #31 <exp2> #33 | <exp2>;
+<exp2> ::= <exp2> BIT_OP_OR #31 <exp3> #34 | <exp3>;
+<exp3> ::= <exp3> BIT_OP_XOR #31 <exp4> #35 | <exp4>;
+<exp4> ::= <exp4> BIT_OP_AND #31 <exp5> #36 | <exp5>;
+<exp5> ::= <exp5> <op_rel> <exp6> #37 | <exp6>;
+<exp6> ::= <exp6> <op_bitwise> <exp7> #38 | <exp7>;
+<exp7> ::= <exp7> <op_arit_baixa> <exp8> #39 | <exp8>;
+<exp8> ::= <exp8> <op_arit_alta> <exp9> #40 | <exp9> ;
+<exp9> ::= <op_neg> <exp10> #41 | <exp10>;
+<exp10> ::= LIT_INT_HEX #30 | LIT_INT_BIN #30 | LIT_INT_DEC #30 | LIT_FLOAT #30 | LIT_CHAR #30 | LIT_STRING #30
+| KW_TRUE #30 | KW_FALSE #30 | <fn_call> #25 | <call_read_std> #25 | <call_write_std> #25 | <any_incr_decr> #26 | <id_id_array_idx> | DEL_PAREN_LFT <exp> DEL_PAREN_RHT;
+
+<op_rel> ::= REL_OP_GT_EQ #31 | REL_OP_LT_EQ #31 | REL_OP_EQ #31 | REL_OP_NOT_EQ #31 | REL_OP_GT #31 | REL_OP_LT #31;
+<op_neg> ::= ARTM_OP_MINUS #31 | BIT_OP_NOT #31 | LOG_OP_NOT #31;
+<op_bitwise> ::= BIT_OP_SH_LFT #31 | BIT_OP_SH_RHT #31;
+<op_arit_baixa> ::= ARTM_OP_PLUS #31 | ARTM_OP_MINUS #31;
+<op_arit_alta> ::= ARTM_OP_MUL #31 | ARTM_OP_DIV #31 | ARTM_OP_MOD #31;
+
+
+
+#SimulatorText
+dmFyaWFiZWwgaWRhZGUsY29udGFkb3IgaGVsdGFsID0gMTgsIDA7CnZhcmlhYmVsIGFsdHVyYSxwZXNvIGZseXR0YWwgPSAxLjcwLCA2NS41Owp2YXJpYWJlbCBub21lLHNvYnJlbm9tZSB0ZXh0ID0gIkxhaXMiLCAiQmx1bSI7CnZhcmlhYmVsIGF0aXZvLGhhYmlsaXRhZG8gaW50ZWxhZ29tID0gamEsIG5lajsKdmFyaWFiZWwgbGV0cmEgdGVja2VuID0gJ0EnOwoKdmFyaWFiZWwgbnVtZXJvcyBbMTBdaGVsdGFsOwoKaWRhZGUgPSAyMDsKY29udGFkb3IgPSBpZGFkZSBwbHVzIDI7CgpudW1lcm9zWzBdID0gaWRhZGU7Cm51bWVyb3NbMV0gPSBjb250YWRvciBn5W5nZXIgMjsKbnVtZXJvc1syXSA9IDB4MUE7Cm51bWVyb3NbM10gPSAwYjEwMTA7CgpvbSAxIG9jaCAxewoJdmFyaWFiZWwgdmFyLHMsZ1sweDFBMDEwXWhlbHRhbCA9IDEsIGNbMiBwbHVzIDJdOwp9Cgphbm5hcnMgewoJdmFyaWFiZWwgdmFyLHMsZyAgICBbMHgxQTAxMF0gaGVsdGFsID0gMiwgY1syIG1pbnVzIDJdOwp9CgpvbSBpZGFkZSBzdPZycmUgMTggewogICAgY29udGFkb3IgPSBjb250YWRvciBwbHVzIDE7Cn0KCm9tIGF0aXZvIG9jaCBoYWJpbGl0YWRvIHsKICAgIGNvbnRhZG9yID0gY29udGFkb3IgcGx1cyAxOwp9IGFubmFycyB7CiAgICBjb250YWRvciA9IGNvbnRhZG9yIG1pbnVzIDE7Cn0KCm1lZGFuIGNvbnRhZG9yIG1pbmRyZSAzMCB7CiAgICBjb250YWRvciA9IGNvbnRhZG9yIHBsdXMgMTsKfQoKZ/ZyIHsKICAgIGNvbnRhZG9yID0gY29udGFkb3IgbWludXMgMTsKfSBtZWRhbiBjb250YWRvciBzdPZycmUgMDsKCmb2ciB2YXJpYWJlbCBpIGhlbHRhbCA9IDA7IGkgbWluZHJlIDEwOyBpKysgewogICAgbnVtZXJvc1tpXSA9IGkgcGx1cyAxOwp9CgoKc3RkX2zkc2EoKTsKdmFyaWFiZWwgYSB0ZXh0ID0gc3RkX2zkc2EoKTsKbnVtZXJvc1s5XSA9IHN0ZF9s5HNhKCk7CnN0ZF9za3JpdmEoaWRhZGUpOwpzdGRfc2tyaXZhKG51bWVyb3NbMF0pOwpzdGRfc2tyaXZhKChudW1lcm9zWzBdIHBsdXMgbnVtZXJvc1sxXSkgZ+VuZ2VyIDIpOwoKZnVua3Rpb24gY2FsY3VsYShwYXJhbWV0cm8xIHRleHQsIHBhcmFtZXRybzIgaGVsdGFsKSBoZWx0YWwgewogICAgdmFyaWFiZWwgcmVzdWx0YWRvIGhlbHRhbCA9IHBhcmFtZXRybzIgcGx1cyAxMDsKICAgIHN0ZF9za3JpdmEocmVzdWx0YWRvKTsKfQoKY2FsY3VsYSgidGVzdGUiKTsKCgpmdW5rdGlvbiBjYWxjdWxhcihwYXJhbWV0cm8xIHRleHQsIHBhcmFtZXRybzIgaGVsdGFsKSBoZWx0YWwgewogICAgdmFyaWFiZWwgcmVzdWx0YWRvIGhlbHRhbCA9IHBhcmFtZXRybzIgcGx1cyAxMDsKICAgIGdlIHJlc3VsdGFkbzsKfQpzdGRfc2tyaXZhKGNhbGN1bGFyKCkpOwoKewogIHZhcmlhYmVsIHggaGVsdGFsID0gMTA7CiAgdmFyaWFiZWwgeSBoZWx0YWwgPSA1Owp9CgoKdmFyaWFiZWwgcCBoZWx0YWwgPSAxOwp2YXJpYWJlbCBoIGhlbHRhbCA9IDY7CnZhcmlhYmVsIGcgaGVsdGFsID0gMzsKCnZhcmlhYmVsIHJlc3VsdGFkbyBoZWx0YWwgPSBtaW51cyB4IHBsdXMgOC44IG1pbnVzIGludGUgeCBn5W5nZXIgMiBkZWxhdCBiaXRpbnRlIHkgcmVzdCAzIHbkbnN0ZXIgNyBvbGlrYSB5IGj2Z2VyIDMgZWxsZXIgKHggbWluZHJlbGlrYSAzIG9jaCB5IHN09nJyZSA4KSBiaXRlbGxlciBwIGJpdG9jaCAoaCBiaXR4b3IgZyk7

@@ -1,0 +1,10 @@
+variabel idade,contador heltal;
+variabel nomes [10]text;
+
+funktion somar(valor heltal, numeros [4]heltal) heltal {
+    ge valor;
+}
+
+funktion mostrar(mensagem text) {
+    std_skriva(mensagem);
+}

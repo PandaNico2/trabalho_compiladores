@@ -1,0 +1,11 @@
+{
+    "files.associations": {
+        "*.h": "cpp"
+    },
+    "editor.semanticHighlighting.enabled": true,
+    "C_Cpp.enhancedColorization": "enabled",
+    "C_Cpp.intelliSenseEngine": "default",
+    "C_Cpp.default.compilerPath": "/usr/bin/g++",
+    "C_Cpp.default.cppStandard": "c++17",
+    "editor.tabSize": 2
+}
