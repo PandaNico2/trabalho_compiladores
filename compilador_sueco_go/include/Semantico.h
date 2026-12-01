@@ -25,13 +25,15 @@ struct SemanticWarning {
 // Tipo de uma expressao na pilha de tipos
 struct ExprType {
     SymbolType type;
-    bool isVector;    // vetor usado sem indice (ex.: passado como argumento)
+    std::optional<int> vectorSize; // presente quando a expressao e um vetor inteiro
     std::string name; // nome do identificador, quando houver (para mensagens)
     AsmOperand asmOperand; // como gerar o valor no BIP (T4)
 
-    ExprType(SymbolType type = SymbolType::VOID, bool isVector = false, std::string name = "",
+    ExprType(SymbolType type = SymbolType::VOID, std::optional<int> vectorSize = std::nullopt, std::string name = "",
              AsmOperand asmOperand = AsmOperand())
-        : type(type), isVector(isVector), name(std::move(name)), asmOperand(std::move(asmOperand)) {}
+        : type(type), vectorSize(vectorSize), name(std::move(name)), asmOperand(std::move(asmOperand)) {}
+
+    bool isVector() const { return vectorSize.has_value(); }
 };
 
 class Semantico {

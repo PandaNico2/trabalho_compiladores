@@ -12,7 +12,7 @@ class Semantico;
 // Operando de uma expressao durante a geracao de codigo BIP.
 // IMMEDIATE: constante (LDI/ADDI...), MEMORY: endereco (LD/ADD...),
 // COMPUTED: codigo que deixa o resultado no ACC,
-// CONDITION: condicao usada nos desvios. Folha = comparacao (codigo da subtracao + operador relacional);
+// CONDITION: condicao representada por desvios. Folha = comparacao (codigo da subtracao + operador relacional);
 //            ou combinacao de condicoes (logic = "and", "or" ou "not", com as partes em `parts`),
 // UNSUPPORTED: nao gera codigo.
 struct AsmOperand {
@@ -100,6 +100,7 @@ class CodeGenerator {
     void warn(const std::string &message);
     std::string newTemporary();
     std::vector<std::string> load(const AsmOperand &operand) const;
+    AsmOperand assignmentValue(const AsmOperand &value);
     bool canEmit(const AsmOperand &operand, const std::string &command);
     void emit(const std::vector<std::string> &code);
     void jumpIf(const AsmOperand &condition, const std::string &label, bool whenTrue);

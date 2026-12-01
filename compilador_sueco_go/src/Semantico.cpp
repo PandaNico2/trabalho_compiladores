@@ -50,7 +50,7 @@ std::string describeType(SymbolType type, bool isVector) {
     return isVector ? std::string("vetor de ") + symbolTypeToString(type) : symbolTypeToString(type);
 }
 
-std::string describe(const ExprType &expr) { return describeType(expr.type, expr.isVector); }
+std::string describe(const ExprType &expr) { return describeType(expr.type, expr.isVector()); }
 
 // Nome do operador usado pelo gerador de codigo (sem acentos)
 std::string asmOperatorName(TokenId token) {
@@ -282,7 +282,7 @@ void Semantico::checkAssignment(SymbolType leftType, bool leftIsVector, const Ex
         throw SemanticError("Sub-rotina sem retorno nao produz valor para " + target, position);
     }
 
-    if (leftIsVector != right.isVector) {
+    if (leftIsVector != right.isVector()) {
         throw SemanticError("Tipos incompativeis em " + target + ": esperado " + describeType(leftType, leftIsVector) +
                                 ", recebido " + describe(right),
                             position);
@@ -304,7 +304,7 @@ void Semantico::checkAssignment(SymbolType leftType, bool leftIsVector, const Ex
 }
 
 void Semantico::checkIndex(const ExprType &index, const std::string &vectorName, int position) {
-    if (index.isVector || (index.type != SymbolType::INT && index.type != SymbolType::ANY)) {
+    if (index.isVector() || (index.type != SymbolType::INT && index.type != SymbolType::ANY)) {
         throw SemanticError("Indice do vetor '" + vectorName + "' deve ser heltal, recebido " + describe(index),
                             position);
     }
@@ -317,8 +317,8 @@ void Semantico::binaryOperation(int position) {
     operatorStack.pop_back();
     const ExprType left = popType(position);
 
-    if (left.isVector || right.isVector) {
-        const std::string name = left.isVector ? left.name : right.name;
+    if (left.isVector() || right.isVector()) {
+        const std::string name = left.isVector() ? left.name : right.name;
         throw SemanticError("Vetor '" + name + "' precisa de indice para ser usado na operacao '" + op.lexeme + "'",
                             op.position);
     }
@@ -334,7 +334,7 @@ void Semantico::binaryOperation(int position) {
                             op.position);
     }
 
-    typeStack.push_back(ExprType(static_cast<SymbolType>(result), false, "",
+    typeStack.push_back(ExprType(static_cast<SymbolType>(result), std::nullopt, "",
                                  codeGenerator.binary(left.asmOperand, asmOperatorName(op.token), right.asmOperand)));
 }
 
@@ -344,7 +344,7 @@ void Semantico::unaryOperation(int position) {
     const PendingOperator op = operatorStack.back();
     operatorStack.pop_back();
 
-    if (operand.isVector) {
+    if (operand.isVector()) {
         throw SemanticError("Vetor '" + operand.name + "' precisa de indice para ser usado na operacao '" +
                                 op.lexeme + "'",
                             op.position);
@@ -355,8 +355,8 @@ void Semantico::unaryOperation(int position) {
         throw SemanticError("Operacao '" + op.lexeme + "' invalida para " + describe(operand), op.position);
     }
 
-    typeStack.push_back(
-        ExprType(static_cast<SymbolType>(result), false, "", codeGenerator.unary(asmOperatorName(op.token), operand.asmOperand)));
+    typeStack.push_back(ExprType(static_cast<SymbolType>(result), std::nullopt, "",
+                                 codeGenerator.unary(asmOperatorName(op.token), operand.asmOperand)));
 }
 
 // ---------------------------------------------------------------------------
@@ -510,7 +510,7 @@ void Semantico::executeAction(int action, const Token *token) {
     // ----- Condicoes -----
     case 16: { // Condicao de om / medan / gör-medan / för
         const ExprType condition = popType(pos);
-        if (condition.isVector || (condition.type != SymbolType::BOOL && condition.type != SymbolType::ANY)) {
+        if (condition.isVector() || (condition.type != SymbolType::BOOL && condition.type != SymbolType::ANY)) {
             throw SemanticError("Condicao deve ser do tipo intelagom, recebido " + describe(condition), pos);
         }
         lastCondition = condition.asmOperand; // usada pelo desvio (#45, #50, #53, #55)
@@ -569,7 +569,7 @@ void Semantico::executeAction(int action, const Token *token) {
         symbol.markUsed();
         warnIfUninitialized(index, pos);
         typeStack.push_back(
-            ExprType(symbol.getType(), symbol.isVector(), symbol.getId(), AsmOperand::memory(asmName(index))));
+            ExprType(symbol.getType(), symbol.getVectorSize(), symbol.getId(), AsmOperand::memory(asmName(index))));
         break;
     }
     case 21: { // Indice de vetor usado em expressao: v[<exp>]
@@ -577,9 +577,9 @@ void Semantico::executeAction(int action, const Token *token) {
         if (typeStack.empty()) throw SemanticError("Erro interno: pilha de tipos vazia", pos);
 
         ExprType &vector = typeStack.back();
-        if (!vector.isVector) throw SemanticError("'" + vector.name + "' nao e um vetor", pos);
+        if (!vector.isVector()) throw SemanticError("'" + vector.name + "' nao e um vetor", pos);
         checkIndex(index, vector.name, pos);
-        vector.isVector = false;
+        vector.vectorSize.reset();
         vector.asmOperand = codeGenerator.vectorElement(vector.asmOperand.address, index.asmOperand);
         break;
     }
@@ -600,7 +600,7 @@ void Semantico::executeAction(int action, const Token *token) {
         callStack.push_back({*found, typeStack.size(), pos});
         break;
     }
-    case 27: { // Fim da chamada: confere quantidade e tipo dos argumentos
+    case 27: { // Fim da chamada: confere quantidade, tipo e tamanho dos argumentos
         const CallFrame call = callStack.back();
         callStack.pop_back();
 
@@ -617,20 +617,24 @@ void Semantico::executeAction(int action, const Token *token) {
                                 call.position);
         }
 
-        for (std::size_t i = 0; i < arguments.size(); i++) {
-            checkAssignment(parameters[i].type, parameters[i].isVector, arguments[i],
-                            "parametro " + std::to_string(i + 1) + " de '" + function.getId() + "'", call.position);
-        }
-
-        // passagem por copia: cada argumento e copiado para o parametro antes do CALL
         std::vector<CallArgument> copies;
         for (std::size_t i = 0; i < arguments.size(); i++) {
+            const ExprType &argument = arguments[i];
             const Symbol &parameter = symbolTable.at(parameters[i].symbol);
-            copies.push_back({arguments[i].asmOperand, asmName(parameters[i].symbol),
-                              parameter.isVector() ? *parameter.getVectorSize() : 0});
+            const std::string target = "parametro " + std::to_string(i + 1) + " de '" + function.getId() + "'";
+            checkAssignment(parameters[i].type, parameters[i].isVector, argument, target, call.position);
+
+            const auto expectedSize = parameter.getVectorSize();
+            if (expectedSize && argument.vectorSize && expectedSize != argument.vectorSize) {
+                throw SemanticError("Tamanho de vetor incompativel no " + target + ": esperado " +
+                                        std::to_string(*expectedSize) + " elemento(s), recebido " +
+                                        std::to_string(*argument.vectorSize),
+                                    call.position);
+            }
+            copies.push_back({argument.asmOperand, asmName(parameters[i].symbol), expectedSize.value_or(0)});
         }
 
-        lastCallResult = ExprType(function.getType(), function.isVector(), "",
+        lastCallResult = ExprType(function.getType(), function.getVectorSize(), "",
                                   codeGenerator.call("_" + asmName(call.function), copies));
         break;
     }
@@ -639,7 +643,7 @@ void Semantico::executeAction(int action, const Token *token) {
         break;
     }
     case 28: { // std_läsa(): valor lido se adapta ao destino
-        lastCallResult = ExprType(SymbolType::ANY, false, "", AsmOperand::memory("$in_port"));
+        lastCallResult = ExprType(SymbolType::ANY, std::nullopt, "", AsmOperand::memory("$in_port"));
         break;
     }
     case 29: { // Argumento do std_skriva(<exp>)
@@ -648,7 +652,7 @@ void Semantico::executeAction(int action, const Token *token) {
             throw SemanticError("Sub-rotina sem retorno nao pode ser escrita com std_skriva", pos);
         }
         codeGenerator.write(value.asmOperand);
-        lastCallResult = ExprType(SymbolType::VOID, false, "", AsmOperand::unsupported("std_skriva nao tem valor"));
+        lastCallResult = ExprType(SymbolType::VOID, std::nullopt, "", AsmOperand::unsupported("std_skriva nao tem valor"));
         break;
     }
 
@@ -668,7 +672,7 @@ void Semantico::executeAction(int action, const Token *token) {
         warnIfUninitialized(index, pos);
         symbol.markInitialized();
         pendingIncrDecr = index;
-        lastIncrDecrResult = ExprType(symbol.getType(), false, "", AsmOperand::memory(asmName(index)));
+        lastIncrDecrResult = ExprType(symbol.getType(), std::nullopt, "", AsmOperand::memory(asmName(index)));
         break;
     }
     case 42:   // gera ++
@@ -690,23 +694,23 @@ void Semantico::executeAction(int action, const Token *token) {
         case t_LIT_INT_HEX:
         case t_LIT_INT_BIN:
             typeStack.push_back(
-                ExprType(SymbolType::INT, false, "", AsmOperand::immediate(parseIntLiteral(*token))));
+                ExprType(SymbolType::INT, std::nullopt, "", AsmOperand::immediate(parseIntLiteral(*token))));
             break;
         case t_LIT_FLOAT:
-            typeStack.push_back(ExprType(SymbolType::FLOAT, false, "",
+            typeStack.push_back(ExprType(SymbolType::FLOAT, std::nullopt, "",
                                          AsmOperand::unsupported("o BIP so trabalha com inteiros (flyttal)")));
             break;
         case t_LIT_CHAR:
-            typeStack.push_back(ExprType(SymbolType::CHAR, false, "",
+            typeStack.push_back(ExprType(SymbolType::CHAR, std::nullopt, "",
                                          AsmOperand::unsupported("o BIP so trabalha com inteiros (tecken)")));
             break;
         case t_LIT_STRING:
-            typeStack.push_back(ExprType(SymbolType::STRING, false, "",
+            typeStack.push_back(ExprType(SymbolType::STRING, std::nullopt, "",
                                          AsmOperand::unsupported("o BIP so trabalha com inteiros (text)")));
             break;
         case t_KW_TRUE:
         case t_KW_FALSE:
-            typeStack.push_back(ExprType(SymbolType::BOOL, false, "",
+            typeStack.push_back(ExprType(SymbolType::BOOL, std::nullopt, "",
                                          AsmOperand::immediate(token->getId() == t_KW_TRUE ? 1 : 0)));
             break;
         default:

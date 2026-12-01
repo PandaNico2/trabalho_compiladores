@@ -145,7 +145,7 @@ bool CodeGenerator::canEmit(const AsmOperand &operand, const std::string &comman
     if (operand.kind == AsmOperand::UNSUPPORTED || operand.kind == AsmOperand::CONDITION) {
         std::string reason = operand.reason;
         if (operand.kind == AsmOperand::CONDITION) {
-            reason = "condicao (comparacao, och, eller, inte) so pode ser usada em om, medan, gor-medan e for";
+            reason = "resultado de uma condicao nao e gerado neste comando";
         }
         warn("Geracao de codigo: " + reason + " (" + command + " ignorado)");
         endStatement();
@@ -375,11 +375,25 @@ AsmOperand CodeGenerator::call(const std::string &label, const std::vector<CallA
 // Comandos
 // ---------------------------------------------------------------------------
 
+// Converte o desvio de uma condicao em um valor booleano no ACC.
+AsmOperand CodeGenerator::assignmentValue(const AsmOperand &value) {
+    if (value.kind != AsmOperand::CONDITION) return value;
+
+    const std::string suffix = std::to_string(newLabelNumber());
+    const std::string falseLabel = "BOOLFALSO" + suffix;
+    const std::string endLabel = "FIMBOOL" + suffix;
+    beginCapture();
+    branch(value, falseLabel, false);
+    emit({"LDI 1", "JMP " + endLabel, falseLabel + ":", "LDI 0", endLabel + ":"});
+    return AsmOperand::computed(endCapture());
+}
+
 // x = <valor>  ->  (valor) / STO x
 void CodeGenerator::assign(const std::string &variable, const AsmOperand &value) {
-    if (!canEmit(value, "atribuicao a '" + variable + "'")) return;
+    const AsmOperand assigned = assignmentValue(value);
+    if (!canEmit(assigned, "atribuicao a '" + variable + "'")) return;
 
-    emit(load(value));
+    emit(load(assigned));
     emit({"STO " + variable});
     endStatement();
 }
@@ -387,19 +401,21 @@ void CodeGenerator::assign(const std::string &variable, const AsmOperand &value)
 // v[i] = <valor>  ->  (i) / STO $indr / (valor) / STOV v
 void CodeGenerator::assignVector(const std::string &vector, const AsmOperand &index, const AsmOperand &value) {
     const std::string command = "atribuicao ao vetor '" + vector + "'";
-    if (!canEmit(index, command) || !canEmit(value, command)) return;
+    if (!canEmit(index, command)) return;
+    const AsmOperand assigned = assignmentValue(value);
+    if (!canEmit(assigned, command)) return;
 
-    if (value.kind == AsmOperand::COMPUTED) {
+    if (assigned.kind == AsmOperand::COMPUTED) {
         // o valor usa o ACC (e talvez o $indr): calcula antes e guarda num temporario
         const std::string temp = newTemporary();
-        emit(value.code);
+        emit(assigned.code);
         emit({"STO " + temp});
         emit(load(index));
         emit({"STO $indr", "LD " + temp, "STOV " + vector});
     } else {
         emit(load(index));
         emit({"STO $indr"});
-        emit(load(value));
+        emit(load(assigned));
         emit({"STOV " + vector});
     }
     endStatement();

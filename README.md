@@ -91,8 +91,28 @@ A IDE já salva assim. Se editar um `.swgo` em outro editor, salve nessa codific
 
 - O BIP só trabalha com inteiros: `flyttal`, `tecken` e `text` geram um aviso e o comando é ignorado.
 - Multiplicação, divisão e resto (`gånger`, `delat`, `rest`) não existem no BIP: aviso e o comando é ignorado.
-- Guardar o resultado de uma comparação numa variável não é gerado (aviso). Em `om`, `medan`, `gör` e `för` funciona normalmente, inclusive com `och`, `eller` e `inte`.
+- Comparações e os operadores `och`, `eller` e `inte` podem ser usados em desvios e em atribuições a `intelagom`. O assembly grava `1` para verdadeiro e `0` para falso.
 - Recursão com valor de retorno não funciona: os parâmetros ficam em posições fixas de memória.
+
+## Testes de regressão
+
+Depois de compilar o Sueco Go, rode a suíte do T1 ao T6 a partir da raiz do repositório:
+
+```bash
+python3 -B -m unittest discover -s compilador_sueco_go/testes -v
+```
+
+Use `-k T3`, por exemplo, para selecionar um trabalho. A suíte cobre os programas de exemplo,
+os diagnósticos, a integração do compilador com a IDE e a execução do assembly no simulador local.
+
+O teste da interface Qt usa o compilador real, roda sem precisar de monitor e usa preferências temporárias.
+Para habilitá-lo, use o mesmo caminho do Qt da compilação da IDE:
+
+```bash
+cmake -S ide_compiladores -B ide_compiladores/build-testes -DIDE_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH="<caminho-do-Qt>"
+cmake --build ide_compiladores/build-testes
+(cd ide_compiladores/build-testes && ctest --output-on-failure)
+```
 
 ## Teste sem o Bipide
 
